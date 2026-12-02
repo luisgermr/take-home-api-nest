@@ -40,6 +40,27 @@ Everything in Docker: `docker compose up --build` (API on :3000). Wipe the DB: `
 | `DELETE` | `/api/v1/tasks/:id`               | 204 · 404                                                         |
 | `GET`    | `/api/health`                     | 200 `{ status, db }` (checks the DB)                              |
 
+Errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`):
+
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Task 7f… not found",
+  "instance": "/api/v1/tasks/7f…",
+  "requestId": "3c9e…"
+}
+```
+
+Validation errors (400) add `errors: string[]`, one per invalid field. Unknown errors return a
+generic 500 and are logged; internals never reach the client.
+
+**Logging**: structured JSON (pino via `nestjs-pino`), one line per request with method, path,
+status and duration. Every request gets an id (`X-Request-Id`, taken from the caller or
+generated) that is echoed in the response, included in every log line and in error bodies.
+Pretty-printed in development; `authorization`/`cookie` headers are redacted.
+
 Swagger UI at `/docs` (OpenAPI JSON at `/docs-json`). JSON is camelCase. Versioning is by URI
 (`/api/v1`): a breaking change adds `/api/v2` next to v1.
 
@@ -56,7 +77,7 @@ src/
 │   ├── presentation/    controller + DTOs (validation, OpenAPI)
 │   └── tasks.module.ts  composition root: binds ports to adapters
 ├── database/            TypeORM options (shared by app and CLI) + migrations
-├── common/              domain error → HTTP mapping
+├── common/              RFC 9457 error filter, structured logging
 ├── config/              env validation (fail fast)
 ├── health/
 └── setup-app.ts         prefix, versioning, validation, Swagger (shared by main and tests)
@@ -113,6 +134,7 @@ src/
 | -------------- | --------------------------------------- | --------------------------------------- |
 | `DATABASE_URL` | `postgres://app:app@localhost:5432/app` | Required; the app fails fast if missing |
 | `PORT`         | `3000`                                  |                                         |
+| `LOG_LEVEL`    | `info`                                  | `debug`, `warn`, `silent`…              |
 | `CORS_ORIGIN`  | `http://localhost:4200`                 |                                         |
 | `POSTGRES_*`   | `POSTGRES_USER=app`                     | Used by docker compose                  |
 
