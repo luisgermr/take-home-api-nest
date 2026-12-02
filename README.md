@@ -100,6 +100,13 @@ src/
 - **Deployment**: Docker image (multi-stage, non-root, healthcheck). Target platform: Vercel (not
   configured yet).
 
+## Contributing
+
+- Git hooks are installed by `npm ci` (husky): **pre-commit** runs lint-staged (oxlint + Prettier on
+  staged files) and **commit-msg** runs commitlint ([Conventional Commits](https://www.conventionalcommits.org)).
+- `main` is protected: changes go through a PR with green CI (quality, Docker build and commitlint).
+- Dependabot opens weekly grouped updates for npm, GitHub Actions and Docker.
+
 ## Configuration
 
 | Variable       | Example                                 | Notes                                   |
