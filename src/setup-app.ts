@@ -1,6 +1,6 @@
 import { type INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { DomainExceptionFilter } from './common/domain-exception.filter.js';
+import { ProblemDetailsFilter } from './common/problem-details.filter.js';
 
 /** HTTP setup shared by main.ts and the integration tests. */
 export function setupApp(app: INestApplication): INestApplication {
@@ -9,7 +9,7 @@ export function setupApp(app: INestApplication): INestApplication {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
-  app.useGlobalFilters(new DomainExceptionFilter());
+  app.useGlobalFilters(new ProblemDetailsFilter());
 
   const config = new DocumentBuilder()
     .setTitle('Take-home API')

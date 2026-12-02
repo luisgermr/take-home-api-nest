@@ -11,6 +11,7 @@ describe('Tasks API (integration)', () => {
   beforeAll(async () => {
     container = await new PostgreSqlContainer('postgres:17-alpine').start();
     process.env.DATABASE_URL = container.getConnectionUri();
+    process.env.LOG_LEVEL = 'silent';
     // Imported after DATABASE_URL is set: ConfigModule validates env at import time.
     const { AppModule } = await import('../src/app.module.js');
     const { setupApp } = await import('../src/setup-app.js');
@@ -56,6 +57,26 @@ describe('Tasks API (integration)', () => {
 
   it('returns 422 for a whitespace-only title (domain rule)', async () => {
     await http().post('/api/v1/tasks').send({ title: '   ' }).expect(422);
+  });
+
+  it('returns RFC 9457 problem details with the request id', async () => {
+    const res = await http()
+      .get('/api/v1/tasks/00000000-0000-4000-8000-000000000000')
+      .set('X-Request-Id', 'req-123')
+      .expect(404);
+    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.headers['x-request-id']).toBe('req-123');
+    expect(res.body).toMatchObject({
+      type: 'about:blank',
+      title: 'Not Found',
+      status: 404,
+      instance: '/api/v1/tasks/00000000-0000-4000-8000-000000000000',
+      requestId: 'req-123',
+    });
+
+    const invalid = await http().post('/api/v1/tasks').send({ title: '' }).expect(400);
+    expect(invalid.body.errors).toEqual(expect.arrayContaining([expect.stringContaining('title')]));
+    expect(invalid.headers['x-request-id']).toBeTruthy(); // generated when not sent
   });
 
   it('exposes health and OpenAPI docs', async () => {
