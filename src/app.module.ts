@@ -22,7 +22,10 @@ import { TasksModule } from './modules/tasks/tasks.module.js';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
-        typeOrmOptions(config.getOrThrow<string>('DATABASE_URL')),
+        typeOrmOptions(
+          config.getOrThrow<string>('DATABASE_URL'),
+          config.getOrThrow<boolean>('MIGRATIONS_RUN'),
+        ),
     }),
     TasksModule,
   ],
