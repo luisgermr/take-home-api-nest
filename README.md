@@ -1,20 +1,131 @@
-# api-nest
+# Take-home API · NestJS
 
-[![CI](https://github.com/luisgermr/take-home-templates/actions/workflows/ci.yml/badge.svg)](https://github.com/luisgermr/take-home-templates/actions/workflows/ci.yml)
-[![Coverage Status](https://coveralls.io/repos/github/luisgermr/take-home-templates/badge.svg?branch=main)](https://coveralls.io/github/luisgermr/take-home-templates?branch=main)
-[![api-nest](https://img.shields.io/github/v/release/luisgermr/take-home-templates?filter=api-nest-v*&label=api-nest&sort=semver)](https://github.com/luisgermr/take-home-templates/releases?q=api-nest&expanded=true)
-![Node.js](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white) ![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white) ![TypeORM](https://img.shields.io/badge/TypeORM-1-FE0803?logo=typeorm&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![Vitest](https://img.shields.io/badge/Vitest-4-6E9F18?logo=vitest&logoColor=white)
+[![CI](https://github.com/luisgermr/take-home-api-nest/actions/workflows/ci.yml/badge.svg)](https://github.com/luisgermr/take-home-api-nest/actions/workflows/ci.yml)
+[![Coverage Status](https://coveralls.io/repos/github/luisgermr/take-home-api-nest/badge.svg?branch=main)](https://coveralls.io/github/luisgermr/take-home-api-nest?branch=main)
+[![Release](https://img.shields.io/github/v/release/luisgermr/take-home-api-nest?sort=semver)](https://github.com/luisgermr/take-home-api-nest/releases)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+![Node.js](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
+![TypeORM](https://img.shields.io/badge/TypeORM-1-FE0803?logo=typeorm&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-4-6E9F18?logo=vitest&logoColor=white)
 
-NestJS 12 + TypeORM 1 + PostgreSQL. Architecture, contract and conventions: see the [root README](../README.md).
+Production-minded REST API template for take-home challenges: NestJS 12, TypeORM 1 and PostgreSQL.
+One example resource (`tasks`) runs through every layer, so a new feature is a copy of a known-good
+path, not a blank page.
+
+Companion repos with the same HTTP contract:
+[take-home-api-fastapi](https://github.com/luisgermr/take-home-api-fastapi) (Python) and
+[take-home-web](https://github.com/luisgermr/take-home-web) (Angular front).
+
+## Quick start
 
 ```bash
-cp .env.example .env && npm ci
-npm run start:dev            # http://localhost:3000/docs
-npm test                     # unit
-npm run test:int             # integration (Docker)
-npm run test:cov             # both, with coverage
-npm run lint && npm run format:check && npm run typecheck
-npm run migration:generate -- src/database/migrations/AddSomething
+cp .env.example .env
+docker compose up -d db           # PostgreSQL only
+npm ci
+npm run start:dev                 # http://localhost:3000/docs (migrations run on startup)
 ```
 
-Register each new migration in `src/database/typeorm.options.ts` (explicit imports, ESM-friendly).
+Everything in Docker: `docker compose up --build` (API on :3000). Wipe the DB: `docker compose down -v`.
+
+## API
+
+| Method   | Path                              | Result                                                            |
+| -------- | --------------------------------- | ----------------------------------------------------------------- |
+| `POST`   | `/api/v1/tasks`                   | 201 task · 400 invalid input · 422 domain rule (e.g. blank title) |
+| `GET`    | `/api/v1/tasks?limit=20&offset=0` | 200 `{ items, total, limit, offset }`                             |
+| `GET`    | `/api/v1/tasks/:id`               | 200 · 404                                                         |
+| `PATCH`  | `/api/v1/tasks/:id`               | 200 · 400 · 404                                                   |
+| `DELETE` | `/api/v1/tasks/:id`               | 204 · 404                                                         |
+| `GET`    | `/api/health`                     | 200 `{ status, db }` (checks the DB)                              |
+
+Swagger UI at `/docs` (OpenAPI JSON at `/docs-json`). JSON is camelCase. Versioning is by URI
+(`/api/v1`): a breaking change adds `/api/v2` next to v1.
+
+## Architecture
+
+Clean Architecture; dependencies point inwards only.
+
+```
+src/
+├── modules/tasks/
+│   ├── domain/          entity + rules + errors + ports (no Nest/TypeORM imports)
+│   ├── application/     use cases, one class per action
+│   ├── infrastructure/  TypeORM entity + repository adapter, clock, id generator
+│   ├── presentation/    controller + DTOs (validation, OpenAPI)
+│   └── tasks.module.ts  composition root: binds ports to adapters
+├── database/            TypeORM options (shared by app and CLI) + migrations
+├── common/              domain error → HTTP mapping
+├── config/              env validation (fail fast)
+├── health/
+└── setup-app.ts         prefix, versioning, validation, Swagger (shared by main and tests)
+```
+
+- **Domain** rules live in the entity (e.g. a title can't be blank → `InvalidTaskError` → 422).
+- **Ports** (`TaskRepository`, `Clock`, `IdGenerator`) are abstract classes used as Nest DI tokens.
+- **Validation**: DTOs with class-validator (whitelist, forbid unknown fields) → 400.
+- **Schema** changes only through migrations, applied on startup. `synchronize` is never used.
+
+### SOLID, DRY, YAGNI
+
+| Principle             | Where                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| Single responsibility | One use case per class; controller only translates HTTP                               |
+| Open/closed           | New behaviour = new use case / adapter, existing ones untouched                       |
+| Liskov                | The in-memory repository in tests replaces the TypeORM one                            |
+| Interface segregation | Small ports (`Clock`, `IdGenerator`, `TaskRepository`)                                |
+| Dependency inversion  | Use cases depend on ports; `tasks.module.ts` binds the adapters                       |
+| DRY                   | `setup-app.ts` used by app and tests; `typeorm.options.ts` used by app and CLI        |
+| YAGNI                 | One module, no generic base repository, no auth or cache until the challenge needs it |
+
+## Quality
+
+| Check       | Tool                                                    | Command                |
+| ----------- | ------------------------------------------------------- | ---------------------- |
+| Format      | Prettier                                                | `npm run format:check` |
+| Lint        | oxlint (type-aware)                                     | `npm run lint`         |
+| Types       | `tsc --noEmit`, strict                                  | `npm run typecheck`    |
+| Unit        | Vitest: use cases with in-memory fakes                  | `npm test`             |
+| Integration | Vitest + Supertest + Testcontainers PostgreSQL (Docker) | `npm run test:int`     |
+| Coverage    | V8, lcov → Coveralls                                    | `npm run test:cov`     |
+
+## CI/CD and versioning
+
+- **CI** (GitHub Actions, `.github/workflows/ci.yml`): format, lint, types, build, unit + integration
+  tests with coverage uploaded to Coveralls, and a Docker build.
+- **Versioning**: [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`,
+  `feat!:`). release-please keeps a release PR with CHANGELOG and SemVer bump; merging it tags
+  `vX.Y.Z`, creates the GitHub release and pushes `ghcr.io/luisgermr/take-home-api-nest:X.Y.Z`.
+- **Deployment**: Docker image (multi-stage, non-root, healthcheck). Target platform: Vercel (not
+  configured yet).
+
+## Configuration
+
+| Variable       | Example                                 | Notes                                   |
+| -------------- | --------------------------------------- | --------------------------------------- |
+| `DATABASE_URL` | `postgres://app:app@localhost:5432/app` | Required; the app fails fast if missing |
+| `PORT`         | `3000`                                  |                                         |
+| `CORS_ORIGIN`  | `http://localhost:4200`                 |                                         |
+| `POSTGRES_*`   | `POSTGRES_USER=app`                     | Used by docker compose                  |
+
+`.env.example` is committed; `.env` is git-ignored (`cp .env.example .env`).
+
+## Adding a feature
+
+1. Domain: entity/rules and ports, unit tests first.
+2. Application: one use case per action.
+3. Infrastructure: TypeORM entity, migration (`npm run migration:generate -- src/database/migrations/Name`,
+   then register it in `src/database/typeorm.options.ts`) and repository adapter.
+4. Presentation: DTO with validation, endpoint, OpenAPI decorators.
+5. Integration test for the endpoint.
+6. Conventional Commit.
+
+## Decisions and trade-offs
+
+- Offset pagination: enough for the example; use cursors for large or fast-changing lists.
+- Timestamps come from the domain (injected `Clock`), so rules and tests are deterministic.
+- Migrations run on startup: right for one instance; with replicas, run them as a release step.
+- ESM + explicit TypeORM column types: no reliance on decorator metadata for the ORM.
+- npm lockfile: if `npm ci` fails on Linux with `Missing: … from lock file`, regenerate it from
+  scratch (`rm -rf node_modules package-lock.json && npm install`).
