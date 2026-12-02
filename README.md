@@ -25,9 +25,22 @@ cp .env.example .env
 docker compose up -d db           # PostgreSQL only
 npm ci
 npm run start:dev                 # http://localhost:3000/docs (migrations run on startup)
+npm run seed                      # optional demo data
 ```
 
 Everything in Docker: `docker compose up --build` (API on :3000). Wipe the DB: `docker compose down -v`.
+
+## Database: migrations and seeds
+
+| Task                | Command                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| Apply migrations    | automatic on startup, or `npm run migration:run`                                 |
+| Create a migration  | `npm run migration:generate -- src/database/migrations/Name`                     |
+| Revert the last one | `npm run migration:revert`                                                       |
+| Seed demo data      | `npm run seed` (container: `docker compose exec api node dist/database/seed.js`) |
+
+Seeds are idempotent (only an empty table is seeded) and go through the `CreateTask` use case,
+so demo rows obey the same domain rules as real ones.
 
 ## API
 
