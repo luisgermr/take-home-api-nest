@@ -10,6 +10,8 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-4-6E9F18?logo=vitest&logoColor=white)
 
+**Live:** [API docs (Swagger)](https://take-home-api-nest.vercel.app/docs) · [health](https://take-home-api-nest.vercel.app/api/health) · [demo front](https://take-home-web-sigma.vercel.app)
+
 Production-minded REST API template for take-home challenges: NestJS 12, TypeORM 1 and PostgreSQL.
 One example resource (`tasks`) runs through every layer, so a new feature is a copy of a known-good
 path, not a blank page.
