@@ -3,6 +3,7 @@ export interface Env {
   PORT: number;
   DATABASE_URL: string;
   CORS_ORIGIN: string;
+  LOG_LEVEL: string;
 }
 
 /** Validates environment variables at startup: fail fast on missing config. */
@@ -18,6 +19,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     PORT: port,
     DATABASE_URL: databaseUrl,
     CORS_ORIGIN: str(raw.CORS_ORIGIN, 'http://localhost:4200'),
+    LOG_LEVEL: str(raw.LOG_LEVEL, 'info'),
   };
 }
 
