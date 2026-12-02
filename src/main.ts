@@ -16,4 +16,5 @@ async function bootstrap(): Promise<void> {
   setupApp(app);
   await app.listen(config.getOrThrow<number>('PORT'));
 }
-await bootstrap();
+// No top-level await: serverless runtimes (Vercel) intercept listen() and import this module.
+void bootstrap();
