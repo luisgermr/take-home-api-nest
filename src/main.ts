@@ -8,7 +8,10 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   const config = app.get(ConfigService);
-  app.enableCors({ origin: config.getOrThrow<string>('CORS_ORIGIN') });
+  app.enableCors({
+    origin: config.getOrThrow<string>('CORS_ORIGIN'),
+    exposedHeaders: ['X-Request-Id'],
+  });
   app.enableShutdownHooks();
   setupApp(app);
   await app.listen(config.getOrThrow<number>('PORT'));
