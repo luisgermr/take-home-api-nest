@@ -4,3 +4,7 @@ coverage/
 .env
 *.log
 *.tsbuildinfo
+
+# Vercel CLI
+.vercel
+.env*.local
