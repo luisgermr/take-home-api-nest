@@ -131,8 +131,12 @@ src/
 - **Versioning**: [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`,
   `feat!:`). release-please keeps a release PR with CHANGELOG and SemVer bump; merging it tags
   `vX.Y.Z`, creates the GitHub release and pushes `ghcr.io/luisgermr/take-home-api-nest:X.Y.Z`.
-- **Deployment**: Docker image (multi-stage, non-root, healthcheck). Target platform: Vercel (not
-  configured yet).
+- **Deployment (Vercel)**: zero-config NestJS function, Git integration (production on `main`,
+  preview per PR) and Neon Postgres from the Vercel Marketplace. `vercel-build` builds and, only
+  for production deployments, runs the migrations over `DATABASE_URL_UNPOOLED`; the function itself
+  starts with `MIGRATIONS_RUN=false`. Previews share no migrations with production.
+- **Docker**: multi-stage, non-root image with healthcheck for any container host; it applies
+  migrations on startup (`MIGRATIONS_RUN=true`, the default).
 
 ## Contributing
 
@@ -143,13 +147,14 @@ src/
 
 ## Configuration
 
-| Variable       | Example                                 | Notes                                   |
-| -------------- | --------------------------------------- | --------------------------------------- |
-| `DATABASE_URL` | `postgres://app:app@localhost:5432/app` | Required; the app fails fast if missing |
-| `PORT`         | `3000`                                  |                                         |
-| `LOG_LEVEL`    | `info`                                  | `debug`, `warn`, `silent`…              |
-| `CORS_ORIGIN`  | `http://localhost:4200`                 |                                         |
-| `POSTGRES_*`   | `POSTGRES_USER=app`                     | Used by docker compose                  |
+| Variable         | Example                                 | Notes                                           |
+| ---------------- | --------------------------------------- | ----------------------------------------------- |
+| `DATABASE_URL`   | `postgres://app:app@localhost:5432/app` | Required; the app fails fast if missing         |
+| `PORT`           | `3000`                                  |                                                 |
+| `MIGRATIONS_RUN` | `true`                                  | Apply migrations on startup (`false` on Vercel) |
+| `LOG_LEVEL`      | `info`                                  | `debug`, `warn`, `silent`…                      |
+| `CORS_ORIGIN`    | `http://localhost:4200`                 |                                                 |
+| `POSTGRES_*`     | `POSTGRES_USER=app`                     | Used by docker compose                          |
 
 `.env.example` is committed; `.env` is git-ignored (`cp .env.example .env`).
 
