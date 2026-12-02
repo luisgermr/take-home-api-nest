@@ -24,7 +24,8 @@
     "migration:run": "tsx ./node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts",
     "migration:revert": "tsx ./node_modules/typeorm/cli.js migration:revert -d src/database/data-source.ts",
     "prepare": "husky",
-    "seed": "nest start --entryFile database/seed"
+    "seed": "nest start --entryFile database/seed",
+    "vercel-build": "nest build && if [ \"$VERCEL_ENV\" = \"production\" ]; then npm run migration:run; fi"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -74,5 +75,8 @@
       "prettier --write"
     ],
     "*.{json,md,yml,yaml}": "prettier --write"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

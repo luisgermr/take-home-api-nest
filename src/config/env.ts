@@ -4,6 +4,7 @@ export interface Env {
   DATABASE_URL: string;
   CORS_ORIGIN: string;
   LOG_LEVEL: string;
+  MIGRATIONS_RUN: boolean;
 }
 
 /** Validates environment variables at startup: fail fast on missing config. */
@@ -20,6 +21,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     DATABASE_URL: databaseUrl,
     CORS_ORIGIN: str(raw.CORS_ORIGIN, 'http://localhost:4200'),
     LOG_LEVEL: str(raw.LOG_LEVEL, 'info'),
+    MIGRATIONS_RUN: str(raw.MIGRATIONS_RUN, 'true') !== 'false',
   };
 }
 
